@@ -1162,6 +1162,8 @@
   // A Continue/Next/Proceed button, by stable id or button text — but never a
   // pay / submit / book / confirm action.
   const CONTINUE_RE = /^(continue|next|proceed|save\s*&?\s*continue|save and continue)$/i;
+  const PAY_NOW_SESSION_KEY = "ttdfh-pay-now-after-continue";
+  const PAY_NOW_INTENT_TTL = 2 * 60 * 1000;
   const findContinueButton = () => {
     const pasok = document.querySelector("#pasok");
     if (pasok && isVisible(pasok)) return pasok;
@@ -1176,14 +1178,76 @@
       }) || null
     );
   };
+  const findPayNowButton = () => {
+    const btns = Array.from(document.querySelectorAll('button, input[type="button"], input[type="submit"], a[role="button"]'));
+    return btns.find((b) => {
+      if (!isVisible(b) || b.disabled) return false;
+      const txt = (b.innerText || b.value || b.getAttribute("aria-label") || "").trim();
+      return /^pay\s+now$/i.test(txt);
+    }) || null;
+  };
+  let payNowIntentExpiresAt = 0;
+  let watchingForPayNow = false;
+  const clearPayNowIntent = () => {
+    payNowIntentExpiresAt = 0;
+    try {
+      sessionStorage.removeItem(PAY_NOW_SESSION_KEY);
+    } catch (err) {
+      toast("Could not clear the pending Pay Now action: " + (err.message || err.toString()), "warn");
+    }
+  };
+  const watchForPayNow = async () => {
+    if (watchingForPayNow || payNowIntentExpiresAt <= Date.now()) return false;
+    watchingForPayNow = true;
+    const deadline = Math.min(Date.now() + 60 * 1000, payNowIntentExpiresAt);
+    try {
+      while (Date.now() < deadline) {
+        const btn = findPayNowButton();
+        if (btn) {
+          clearPayNowIntent();
+          btn.click();
+          toast("Opening the payment gateway.", "success");
+          return true;
+        }
+        await sleep(250);
+      }
+      clearPayNowIntent();
+      toast("No visible Pay Now button appeared. Please continue manually.", "warn");
+      return false;
+    } finally {
+      watchingForPayNow = false;
+    }
+  };
+  const resumePayNowIntent = () => {
+    let expiresAt;
+    try {
+      expiresAt = Number(sessionStorage.getItem(PAY_NOW_SESSION_KEY));
+    } catch (err) {
+      toast("Could not resume the pending Pay Now action: " + (err.message || err.toString()), "warn");
+      return;
+    }
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      clearPayNowIntent();
+      return;
+    }
+    payNowIntentExpiresAt = expiresAt;
+    watchForPayNow();
+  };
   const clickContinueGeneric = async () => {
     const btn = findContinueButton();
     if (!btn) {
       toast("No Continue button found on this step.", "warn");
       return false;
     }
+    payNowIntentExpiresAt = Date.now() + PAY_NOW_INTENT_TTL;
+    try {
+      sessionStorage.setItem(PAY_NOW_SESSION_KEY, String(payNowIntentExpiresAt));
+    } catch (err) {
+      toast("Could not save the pending Pay Now action: " + (err.message || err.toString()), "warn");
+    }
     btn.click();
     await sleep(300);
+    watchForPayNow();
     return true;
   };
 
@@ -2857,6 +2921,7 @@
 
     function boot() {
       sync();
+      resumePayNowIntent();
       selectorHealthCheck();
     }
 

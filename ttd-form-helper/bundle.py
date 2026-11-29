@@ -59,17 +59,20 @@ WHAT IT IS
   A free browser extension that fills your saved details into the official TTD
   (Tirumala Tirupati Devasthanams) Darshan, Srivari Seva / Group and Srivani
   booking forms. Everything is stored only in your own browser — no server, no
-  account, no network of any kind. It never bypasses CAPTCHA / OTP / payment and
-  never submits a booking by itself.
+  account, no network of any kind. It never bypasses CAPTCHA / OTP / payment
+  confirmation and never completes a booking or payment by itself.
 
 USING IT
   1. Click the toolbar icon to open the side panel and save your pilgrims /
      sevak / Srivani details. The panel stays open while you work and can be
      resized by dragging its inner edge.
   2. Open a TTD booking page. A floating fill button appears at bottom-right.
-  3. Click it (or press Alt+A) to fill. Right-click the button, or use the small
-     down-arrow, for more options: overwrite, fill one row, contact only,
-     saved sets, group members, fill-and-continue, or undo/clear what was filled.
+  3. Click it (or press Alt+A) to fill and continue. If the next step has a
+     visible Pay Now button, it opens the payment gateway; entering payment
+     details and confirming a payment remain manual. Right-click the button, or
+     use the small down-arrow, for more options: overwrite, fill one row, contact
+     only, saved sets, group members, fill-and-continue, or undo/clear what was
+     filled.
   4. After each fill, every field on the page is checked: green means filled,
      red means still blank.
 
