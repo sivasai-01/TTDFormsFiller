@@ -9,7 +9,8 @@ Citizen bookings, the age-proof file) are put into the
 TTD page only at the moment you click Fill.
 
 This is an independent tool. It is not affiliated with or endorsed by TTD, it never
-bypasses CAPTCHA / OTP / payment steps, and it never submits a booking by itself.
+bypasses CAPTCHA / OTP / payment confirmation, and it never completes a booking or
+payment by itself.
 
 ---
 
@@ -45,6 +46,10 @@ details for you to review before using **Save & Add Sevak**.
 - **Real tab-outs** — after writing a field the extension drives a genuine
   focus → blur, so the site's own validation re-runs and clears any stale "this
   field is required" error instead of leaving Continue disabled.
+- **Continue to payment** — after a fill-and-continue action (including `Alt`+`A`,
+  the floating button, or the panel's **Continue** action), it also presses a visible
+  **Pay Now** button on the next step to open the payment gateway. It does not enter
+  payment details or confirm/complete a payment.
 
 ## The side panel
 
@@ -96,10 +101,10 @@ Motion is skipped automatically when the browser is set to *reduce motion*.
 ### Prebuilt bundle (easiest — no repo clone needed)
 
 Download the ready-to-load zip for your browser from the repository root and unzip it —
-you'll get a `TTD-Form-Helper-v1.4.9` folder with a `HOW-TO-LOAD.txt` inside:
+you'll get a `TTD-Form-Helper-v1.4.10` folder with a `HOW-TO-LOAD.txt` inside:
 
-- `TTD-Form-Helper-v1.4.9-chrome-edge-brave-opera-unpacked.zip` — Chrome / Edge / Brave / Opera
-- `TTD-Form-Helper-v1.4.9-firefox-unpacked.zip` — Firefox
+- `TTD-Form-Helper-v1.4.10-chrome-edge-brave-opera-unpacked.zip` — Chrome / Edge / Brave / Opera
+- `TTD-Form-Helper-v1.4.10-firefox-unpacked.zip` — Firefox
 
 Then follow the steps below, pointing at the unzipped folder. (These bundles are for
 **loading unpacked**; they are not signed store builds.)
@@ -128,7 +133,7 @@ use the unpacked zip above instead (**Load unpacked**). Rebuild both the zips an
 1. Go to `chrome://extensions` (or `edge://extensions`).
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and pick this `ttd-form-helper` folder (or the unzipped
-   `TTD-Form-Helper-v1.4.9` folder from the prebuilt bundle).
+   `TTD-Form-Helper-v1.4.10` folder from the prebuilt bundle).
 
 ### Firefox
 
@@ -339,7 +344,15 @@ Hard errors block the Fill; softer notes are shown but let you continue.
 
 ## Version history
 
-### 1.4.9 — current
+### 1.4.10 — current
+
+- **Fill & Continue now opens the payment gateway.** After pressing the form's
+  Continue button, the extension looks for a visible **Pay Now** button on the next
+  step and clicks it. This applies to `Alt`+`A`, the floating Fill & Continue button,
+  and the side panel's Continue action. It only opens the payment gateway; entering
+  payment details and confirming a payment remain manual.
+
+### 1.4.9
 
 - **`Alt`+`A` now fills and continues**, matching the floating button's default
   action. `Alt`+`Shift`+`A` still overwrites without advancing.

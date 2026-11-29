@@ -128,12 +128,34 @@ const WANT = { emailId: 'who@example.com', city: 'Hyderabad', state: 'Telangana'
   for (let i = 0; i < 50 && !(await sw.evaluate(() => !!(self.chrome && chrome.storage))); i++) await new Promise(r => setTimeout(r, 100));
   ok(!!sw.url(), 'extension loaded (service worker up)', sw.url());
 
-  await ctx.route('https://ttdevasthanams.ap.gov.in/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: PAGE }));
+  await ctx.route('https://ttdevasthanams.ap.gov.in/**', r => {
+    const pathname = new global.URL(r.request().url()).pathname;
+    if (pathname === '/spat/pay-now') {
+      return r.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: '<!doctype html><button onclick="location.href=\'/spat/payment-started\'">Pay Now</button>'
+      });
+    }
+    if (pathname === '/spat/payment-started') {
+      return r.fulfill({ status: 200, contentType: 'text/html', body: '<p>Gateway opened</p>' });
+    }
+    return r.fulfill({ status: 200, contentType: 'text/html', body: PAGE });
+  });
   const seed = (items) => sw.evaluate(async (items) => { await chrome.storage.local.clear(); await chrome.storage.local.set(items); }, items);
   const URL = 'https://ttdevasthanams.ap.gov.in/spat/pilgrim-details?flow=spat&flowIdentifier=spat&section=slot-booking';
-  const open = async () => {
+  const open = async ({ navigateOnContinue = false } = {}) => {
     const page = await ctx.newPage();
     page.on('pageerror', e => { fail++; console.log('  FAIL  page error: ' + e.message); });
+    if (navigateOnContinue) {
+      await page.addInitScript(() => {
+        document.addEventListener('click', event => {
+          if (event.target.closest('#cont')) {
+            setTimeout(() => { location.href = '/spat/pay-now'; }, 0);
+          }
+        }, true);
+      });
+    }
     await page.goto(URL);
     await page.waitForSelector('#ttdfh-fill-button', { timeout: 8000 }).catch(() => {});
     return page;
@@ -188,6 +210,21 @@ const WANT = { emailId: 'who@example.com', city: 'Hyderabad', state: 'Telangana'
     ok(s.c.state === want && s.c.city === 'Hyderabad' && s.c.pincode === '500068', 'saved "' + saved + '" picks "' + want + '"', s.c);
     await page.close();
   }
+
+  G('Fill & Continue opens the next step payment gateway');
+  await seed({ pilgrims: PILGRIMS, contact: CONTACT });
+  page = await open({ navigateOnContinue: true });
+  const payTabId = await sw.evaluate(async () =>
+    (await chrome.tabs.query({ url: 'https://ttdevasthanams.ap.gov.in/*' })).pop().id);
+  await sw.evaluate(([tabId, pilgrims, contact]) => {
+    chrome.tabs.sendMessage(tabId, {
+      action: 'FILL_ALL',
+      data: { pilgrims, contact, thenContinue: true }
+    }, () => {});
+  }, [payTabId, PILGRIMS, CONTACT]);
+  await page.waitForURL('**/spat/payment-started', { timeout: 30000 }).catch(() => {});
+  ok(new global.URL(page.url()).pathname === '/spat/payment-started', 'Pay Now is clicked after the page transition', page.url());
+  await page.close();
 
   await ctx.close();
   console.log('\nspat-contact: ' + pass + ' passed, ' + fail + ' failed');
